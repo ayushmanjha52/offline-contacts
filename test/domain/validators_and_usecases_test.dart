@@ -59,9 +59,9 @@ void main() {
     });
 
     test('trims fields and creates when there is no id', () async {
-      when(() => repo.createContact(any())).thenAnswer(
-        (_) async => makeContact(remoteId: 1),
-      );
+      when(
+        () => repo.createContact(any()),
+      ).thenAnswer((_) async => makeContact(remoteId: 1));
       await SaveContact(repo)(
         const ContactDraft(
           firstName: '  Asha ',
@@ -78,9 +78,9 @@ void main() {
     });
 
     test('updates when an id is given', () async {
-      when(() => repo.updateContact(any(), any())).thenAnswer(
-        (_) async => makeContact(remoteId: 1),
-      );
+      when(
+        () => repo.updateContact(any(), any()),
+      ).thenAnswer((_) async => makeContact(remoteId: 1));
       await SaveContact(repo)(draft, id: 'r1');
       verify(() => repo.updateContact('r1', any())).called(1);
     });

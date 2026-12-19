@@ -107,7 +107,9 @@ class SqfliteContactsLocalDataSource implements ContactsLocalDataSource {
     final q = query.trim().toLowerCase();
     final rows = await _db.query(
       'contacts',
-      where: q.isEmpty ? 'is_deleted = 0' : "is_deleted = 0 AND search_text LIKE ? ESCAPE '\\'",
+      where: q.isEmpty
+          ? 'is_deleted = 0'
+          : "is_deleted = 0 AND search_text LIKE ? ESCAPE '\\'",
       whereArgs: q.isEmpty ? null : ['%${_escapeLike(q)}%'],
       // Same order as the API (by id), with contacts created on the device
       // (no remote id yet) on top. Matching the server's order keeps
@@ -135,16 +137,13 @@ class SqfliteContactsLocalDataSource implements ContactsLocalDataSource {
   }
 
   @override
-  Future<void> markSyncState(
-    String id,
-    SyncStatus status, {
-    String? error,
-  }) => _db.update(
-    'contacts',
-    {'sync_status': status.name, 'last_error': error},
-    where: 'id = ?',
-    whereArgs: [id],
-  );
+  Future<void> markSyncState(String id, SyncStatus status, {String? error}) =>
+      _db.update(
+        'contacts',
+        {'sync_status': status.name, 'last_error': error},
+        where: 'id = ?',
+        whereArgs: [id],
+      );
 
   @override
   Future<void> upsertFromRemote(List<Contact> contacts) async {

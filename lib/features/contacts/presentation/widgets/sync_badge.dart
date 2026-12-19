@@ -13,13 +13,21 @@ class SyncBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final (IconData icon, Color color, String label) = switch (status) {
-      SyncStatus.synced => (Icons.cloud_done_outlined, scheme.primary, 'Synced'),
+      SyncStatus.synced => (
+        Icons.cloud_done_outlined,
+        scheme.primary,
+        'Synced',
+      ),
       SyncStatus.pending => (
         Icons.cloud_upload_outlined,
         scheme.tertiary,
         'Waiting to sync',
       ),
-      SyncStatus.failed => (Icons.cloud_off_outlined, scheme.error, 'Sync failed'),
+      SyncStatus.failed => (
+        Icons.cloud_off_outlined,
+        scheme.error,
+        'Sync failed',
+      ),
     };
     final iconWidget = Icon(icon, size: 18, color: color, semanticLabel: label);
     if (!showLabel) {
@@ -34,7 +42,9 @@ class SyncBadge extends StatelessWidget {
           child: Text(
             label,
             overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.labelLarge?.copyWith(color: color),
+            style: Theme.of(
+              context,
+            ).textTheme.labelLarge?.copyWith(color: color),
           ),
         ),
       ],

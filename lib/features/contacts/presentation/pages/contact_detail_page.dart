@@ -112,8 +112,16 @@ class _Details extends StatelessWidget {
           ),
         ],
         const SizedBox(height: 24),
-        _Field(icon: Icons.email_outlined, label: 'Email', value: contact.email),
-        _Field(icon: Icons.phone_outlined, label: 'Phone', value: contact.phone),
+        _Field(
+          icon: Icons.email_outlined,
+          label: 'Email',
+          value: contact.email,
+        ),
+        _Field(
+          icon: Icons.phone_outlined,
+          label: 'Phone',
+          value: contact.phone,
+        ),
         _Field(
           icon: Icons.location_city_outlined,
           label: 'City',

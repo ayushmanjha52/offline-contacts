@@ -33,7 +33,8 @@ class DioContactsRemoteDataSource implements ContactsRemoteDataSource {
   DioContactsRemoteDataSource(this._dio);
   final Dio _dio;
 
-  static const _fields = 'id,firstName,lastName,email,phone,image,address,company';
+  static const _fields =
+      'id,firstName,lastName,email,phone,image,address,company';
 
   @override
   Future<RemotePage> fetchPage({

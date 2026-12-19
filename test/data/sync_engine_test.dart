@@ -46,7 +46,11 @@ void main() {
     );
     await local.saveContact(c);
     await local.enqueue(
-      PendingOperation(contactId: c.id, type: OperationType.create, createdAt: now),
+      PendingOperation(
+        contactId: c.id,
+        type: OperationType.create,
+        createdAt: now,
+      ),
     );
     return c;
   }
@@ -62,27 +66,37 @@ void main() {
     verifyNever(() => remote.create(any()));
   });
 
-  test('create success stores the server id and marks the row synced',
-      () async {
-    await queueCreate();
-    when(() => remote.create(any())).thenAnswer((_) async => 209);
+  test(
+    'create success stores the server id and marks the row synced',
+    () async {
+      await queueCreate();
+      when(() => remote.create(any())).thenAnswer((_) async => 209);
 
-    final report = await engine.flush();
+      final report = await engine.flush();
 
-    expect(report.synced, 1);
-    expect(local.ops, isEmpty);
-    expect(local.rows['l1']!.remoteId, 209);
-    expect(local.rows['l1']!.syncStatus, SyncStatus.synced);
-  });
+      expect(report.synced, 1);
+      expect(local.ops, isEmpty);
+      expect(local.rows['l1']!.remoteId, 209);
+      expect(local.rows['l1']!.syncStatus, SyncStatus.synced);
+    },
+  );
 
   test('runs operations oldest first', () async {
     local.rows['r1'] = makeContact(remoteId: 1);
     local.rows['r2'] = makeContact(remoteId: 2);
     await local.enqueue(
-      PendingOperation(contactId: 'r2', type: OperationType.update, createdAt: now),
+      PendingOperation(
+        contactId: 'r2',
+        type: OperationType.update,
+        createdAt: now,
+      ),
     );
     await local.enqueue(
-      PendingOperation(contactId: 'r1', type: OperationType.update, createdAt: now),
+      PendingOperation(
+        contactId: 'r1',
+        type: OperationType.update,
+        createdAt: now,
+      ),
     );
     final order = <int>[];
     when(() => remote.update(any(), any())).thenAnswer((inv) async {
@@ -94,28 +108,30 @@ void main() {
     expect(order, [2, 1]);
   });
 
-  test('retryable failure keeps the row pending and backs off exponentially',
-      () async {
-    await queueCreate();
-    when(() => remote.create(any())).thenThrow(const TimeoutApiException());
+  test(
+    'retryable failure keeps the row pending and backs off exponentially',
+    () async {
+      await queueCreate();
+      when(() => remote.create(any())).thenThrow(const TimeoutApiException());
 
-    final first = await engine.flush();
-    expect(first.retryLater, 1);
-    var op = local.ops.values.single;
-    expect(op.attempts, 1);
-    expect(op.nextAttemptAt, now.add(const Duration(seconds: 2)));
-    expect(local.rows['l1']!.syncStatus, SyncStatus.pending);
+      final first = await engine.flush();
+      expect(first.retryLater, 1);
+      var op = local.ops.values.single;
+      expect(op.attempts, 1);
+      expect(op.nextAttemptAt, now.add(const Duration(seconds: 2)));
+      expect(local.rows['l1']!.syncStatus, SyncStatus.pending);
 
-    // Not due yet: the engine skips it.
-    await engine.flush();
-    verify(() => remote.create(any())).called(1);
+      // Not due yet: the engine skips it.
+      await engine.flush();
+      verify(() => remote.create(any())).called(1);
 
-    now = now.add(const Duration(seconds: 3));
-    await engine.flush();
-    op = local.ops.values.single;
-    expect(op.attempts, 2);
-    expect(op.nextAttemptAt, now.add(const Duration(seconds: 4)));
-  });
+      now = now.add(const Duration(seconds: 3));
+      await engine.flush();
+      op = local.ops.values.single;
+      expect(op.attempts, 2);
+      expect(op.nextAttemptAt, now.add(const Duration(seconds: 4)));
+    },
+  );
 
   test('gives up after maxAttempts and marks the row failed', () async {
     await queueCreate();
@@ -150,30 +166,46 @@ void main() {
     expect(local.rows['l1']!.syncStatus, SyncStatus.failed);
   });
 
-  test('connection dropping mid-sync stops the pass and keeps the rest',
-      () async {
-    local.rows['r1'] = makeContact(remoteId: 1);
-    local.rows['r2'] = makeContact(remoteId: 2);
-    await local.enqueue(
-      PendingOperation(contactId: 'r1', type: OperationType.update, createdAt: now),
-    );
-    await local.enqueue(
-      PendingOperation(contactId: 'r2', type: OperationType.update, createdAt: now),
-    );
-    when(() => remote.update(1, any())).thenThrow(const NoConnectionException());
-    when(() => remote.update(2, any())).thenAnswer((_) async {});
+  test(
+    'connection dropping mid-sync stops the pass and keeps the rest',
+    () async {
+      local.rows['r1'] = makeContact(remoteId: 1);
+      local.rows['r2'] = makeContact(remoteId: 2);
+      await local.enqueue(
+        PendingOperation(
+          contactId: 'r1',
+          type: OperationType.update,
+          createdAt: now,
+        ),
+      );
+      await local.enqueue(
+        PendingOperation(
+          contactId: 'r2',
+          type: OperationType.update,
+          createdAt: now,
+        ),
+      );
+      when(
+        () => remote.update(1, any()),
+      ).thenThrow(const NoConnectionException());
+      when(() => remote.update(2, any())).thenAnswer((_) async {});
 
-    await engine.flush();
+      await engine.flush();
 
-    verifyNever(() => remote.update(2, any()));
-    expect(local.ops, hasLength(2));
-  });
+      verifyNever(() => remote.update(2, any()));
+      expect(local.ops, hasLength(2));
+    },
+  );
 
   test('delete success removes the row for good', () async {
     local.rows['r4'] = makeContact(remoteId: 4);
     await local.softDelete('r4');
     await local.enqueue(
-      PendingOperation(contactId: 'r4', type: OperationType.delete, createdAt: now),
+      PendingOperation(
+        contactId: 'r4',
+        type: OperationType.delete,
+        createdAt: now,
+      ),
     );
     when(() => remote.delete(4)).thenAnswer((_) async {});
 
@@ -187,7 +219,11 @@ void main() {
     local.rows['r4'] = makeContact(remoteId: 4);
     await local.softDelete('r4');
     await local.enqueue(
-      PendingOperation(contactId: 'r4', type: OperationType.delete, createdAt: now),
+      PendingOperation(
+        contactId: 'r4',
+        type: OperationType.delete,
+        createdAt: now,
+      ),
     );
     when(() => remote.delete(4)).thenThrow(ServerException(404));
 
@@ -200,7 +236,11 @@ void main() {
   test('an update that 404s re-creates the record', () async {
     local.rows['r209'] = makeContact(remoteId: 209);
     await local.enqueue(
-      PendingOperation(contactId: 'r209', type: OperationType.update, createdAt: now),
+      PendingOperation(
+        contactId: 'r209',
+        type: OperationType.update,
+        createdAt: now,
+      ),
     );
     when(() => remote.update(209, any())).thenThrow(ServerException(404));
     when(() => remote.create(any())).thenAnswer((_) async => 210);

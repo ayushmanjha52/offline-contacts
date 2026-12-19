@@ -92,7 +92,8 @@ class _ContactFormPageState extends State<ContactFormPage> {
         return Scaffold(
           appBar: AppBar(
             title: Text(
-              state.isEditing || context.read<ContactFormCubit>().contactId != null
+              state.isEditing ||
+                      context.read<ContactFormCubit>().contactId != null
                   ? 'Edit contact'
                   : 'New contact',
             ),
@@ -144,7 +145,9 @@ class _ContactFormPageState extends State<ContactFormPage> {
                     serverError: state.fieldErrors['phone'],
                     keyboard: TextInputType.phone,
                     formatters: [
-                      FilteringTextInputFormatter.allow(RegExp(r'[0-9+\-\s().]')),
+                      FilteringTextInputFormatter.allow(
+                        RegExp(r'[0-9+\-\s().]'),
+                      ),
                     ],
                   ),
                   _field(
@@ -209,7 +212,9 @@ class _ContactFormPageState extends State<ContactFormPage> {
           errorMaxLines: 2,
         ),
         validator: validator,
-        onFieldSubmitted: action == TextInputAction.done ? (_) => _submit() : null,
+        onFieldSubmitted: action == TextInputAction.done
+            ? (_) => _submit()
+            : null,
       ),
     );
   }

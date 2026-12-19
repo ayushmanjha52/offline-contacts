@@ -72,7 +72,9 @@ void main() {
     test('passes skip for later pages and the search query', () async {
       stubPage([]);
       await repo.loadPage(page: 2, query: 'emi');
-      verify(() => remote.fetchPage(limit: 20, skip: 40, query: 'emi')).called(1);
+      verify(
+        () => remote.fetchPage(limit: 20, skip: 40, query: 'emi'),
+      ).called(1);
     });
 
     test('offline: never calls the API and serves the local cache', () async {
@@ -103,23 +105,25 @@ void main() {
       expect(page.contacts.single.firstName, 'Michael');
     });
 
-    test('network failure falls back to the cache and reports the error',
-        () async {
-      local.rows['r3'] = makeContact(remoteId: 3);
-      when(
-        () => remote.fetchPage(
-          limit: any(named: 'limit'),
-          skip: any(named: 'skip'),
-          query: any(named: 'query'),
-        ),
-      ).thenThrow(const TimeoutApiException());
+    test(
+      'network failure falls back to the cache and reports the error',
+      () async {
+        local.rows['r3'] = makeContact(remoteId: 3);
+        when(
+          () => remote.fetchPage(
+            limit: any(named: 'limit'),
+            skip: any(named: 'skip'),
+            query: any(named: 'query'),
+          ),
+        ).thenThrow(const TimeoutApiException());
 
-      final page = await repo.loadPage(page: 0);
+        final page = await repo.loadPage(page: 0);
 
-      expect(page.contacts.single.id, 'r3');
-      expect(page.fromCacheOnly, isTrue);
-      expect(page.remoteError, contains('too long'));
-    });
+        expect(page.contacts.single.id, 'r3');
+        expect(page.fromCacheOnly, isTrue);
+        expect(page.remoteError, contains('too long'));
+      },
+    );
 
     test('a refresh does not overwrite a contact edited offline', () async {
       local.rows['r1'] = makeContact(remoteId: 1);
@@ -135,7 +139,9 @@ void main() {
       );
 
       connectivity.online = true;
-      when(() => remote.update(any(), any())).thenThrow(const NoConnectionException());
+      when(
+        () => remote.update(any(), any()),
+      ).thenThrow(const NoConnectionException());
       stubPage([makeContact(remoteId: 1, firstName: 'ServerName')]);
       await repo.loadPage(page: 0);
 
@@ -174,19 +180,21 @@ void main() {
       expect(local.rows[created.id]!.lastName, 'Verma-Rao');
     });
 
-    test('create then delete before syncing never reaches the server',
-        () async {
-      final created = await repo.createContact(draft);
-      await repo.deleteContact(created.id);
+    test(
+      'create then delete before syncing never reaches the server',
+      () async {
+        final created = await repo.createContact(draft);
+        await repo.deleteContact(created.id);
 
-      expect(local.rows, isEmpty);
-      expect(local.ops, isEmpty);
+        expect(local.rows, isEmpty);
+        expect(local.ops, isEmpty);
 
-      connectivity.online = true;
-      await sync.flush();
-      verifyNever(() => remote.create(any()));
-      verifyNever(() => remote.delete(any()));
-    });
+        connectivity.online = true;
+        await sync.flush();
+        verifyNever(() => remote.create(any()));
+        verifyNever(() => remote.delete(any()));
+      },
+    );
 
     test('edit then delete a synced contact queues only the delete', () async {
       local.rows['r5'] = makeContact(remoteId: 5);

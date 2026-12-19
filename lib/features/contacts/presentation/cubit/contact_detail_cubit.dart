@@ -56,7 +56,9 @@ class ContactDetailCubit extends Cubit<ContactDetailState> {
   }
 
   Future<void> delete() async {
-    emit(ContactDetailState(status: DetailStatus.deleted, contact: state.contact));
+    emit(
+      ContactDetailState(status: DetailStatus.deleted, contact: state.contact),
+    );
     await _delete(contactId);
   }
 

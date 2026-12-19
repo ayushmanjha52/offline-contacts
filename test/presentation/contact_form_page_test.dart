@@ -47,7 +47,10 @@ void main() {
   ) async {
     await pumpForm(tester);
 
-    await tester.enterText(find.byKey(const Key('field-email')), 'not-an-email');
+    await tester.enterText(
+      find.byKey(const Key('field-email')),
+      'not-an-email',
+    );
     await tester.enterText(find.byKey(const Key('field-phone')), '12');
     await tester.tap(find.byKey(const Key('save')));
     await tester.pumpAndSettle();

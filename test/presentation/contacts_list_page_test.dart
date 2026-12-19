@@ -55,28 +55,36 @@ void main() {
     return cubit;
   }
 
-  testWidgets('first launch offline with an empty cache shows the offline state',
-      (tester) async {
-    connectivity.online = false;
-    when(
-      () => repo.loadPage(page: any(named: 'page'), query: any(named: 'query')),
-    ).thenAnswer(
-      (_) async => const ContactsPage(
-        contacts: [],
-        hasMore: false,
-        fromCacheOnly: true,
-      ),
-    );
+  testWidgets(
+    'first launch offline with an empty cache shows the offline state',
+    (tester) async {
+      connectivity.online = false;
+      when(
+        () => repo.loadPage(
+          page: any(named: 'page'),
+          query: any(named: 'query'),
+        ),
+      ).thenAnswer(
+        (_) async => const ContactsPage(
+          contacts: [],
+          hasMore: false,
+          fromCacheOnly: true,
+        ),
+      );
 
-    await pumpList(tester);
+      await pumpList(tester);
 
-    expect(find.text('You are offline'), findsOneWidget);
-    expect(find.byType(CircularProgressIndicator), findsNothing);
-  });
+      expect(find.text('You are offline'), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+    },
+  );
 
   testWidgets('network error with nothing cached shows retry', (tester) async {
     when(
-      () => repo.loadPage(page: any(named: 'page'), query: any(named: 'query')),
+      () => repo.loadPage(
+        page: any(named: 'page'),
+        query: any(named: 'query'),
+      ),
     ).thenAnswer(
       (_) async => const ContactsPage(
         contacts: [],
@@ -94,7 +102,10 @@ void main() {
 
   testWidgets('renders contacts with a pending badge', (tester) async {
     when(
-      () => repo.loadPage(page: any(named: 'page'), query: any(named: 'query')),
+      () => repo.loadPage(
+        page: any(named: 'page'),
+        query: any(named: 'query'),
+      ),
     ).thenAnswer(
       (_) async => ContactsPage(
         contacts: [
@@ -120,9 +131,13 @@ void main() {
     tester,
   ) async {
     when(
-      () => repo.loadPage(page: any(named: 'page'), query: any(named: 'query')),
+      () => repo.loadPage(
+        page: any(named: 'page'),
+        query: any(named: 'query'),
+      ),
     ).thenAnswer(
-      (_) async => ContactsPage(contacts: [makeContact(remoteId: 1)], hasMore: false),
+      (_) async =>
+          ContactsPage(contacts: [makeContact(remoteId: 1)], hasMore: false),
     );
     await pumpList(tester);
     clearInteractions(repo);
@@ -149,9 +164,12 @@ void main() {
   ) async {
     final slow = Completer<ContactsPage>();
     when(() => repo.loadPage(page: 0, query: '')).thenAnswer(
-      (_) async => ContactsPage(contacts: [makeContact(remoteId: 1)], hasMore: false),
+      (_) async =>
+          ContactsPage(contacts: [makeContact(remoteId: 1)], hasMore: false),
     );
-    when(() => repo.loadPage(page: 0, query: 'old')).thenAnswer((_) => slow.future);
+    when(
+      () => repo.loadPage(page: 0, query: 'old'),
+    ).thenAnswer((_) => slow.future);
     when(() => repo.loadPage(page: 0, query: 'new')).thenAnswer(
       (_) async => ContactsPage(
         contacts: [makeContact(remoteId: 2, firstName: 'Newest')],
