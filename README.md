@@ -8,7 +8,7 @@ An offline-first contacts manager in Flutter. Browse a paginated list of contact
 
 | | |
 |---|---|
-| Flutter | __FLUTTER_VERSION__ (stable), Dart null-safety |
+| Flutter | 3.50.3 (stable), Dart null-safety |
 | Platforms | Android (tested), iOS (builds, not run) |
 
 ```bash
@@ -117,7 +117,7 @@ flutter test --coverage
 * `test/domain/…`: validators, SaveContact, model parsing of incomplete API data.
 * `test/presentation/…`: form validation, double-tap Save, long text on a small screen; list offline/empty/error states, sync badge, debounced search, stale search responses.
 
-Approximate line coverage of the data + domain layers: **__COVERAGE__** (from `flutter test --coverage`; CI prints it in the job summary). The sqflite data source itself is exercised on device, not in unit tests (tests use an in-memory fake with the same rules).
+Approximate line coverage of the data + domain layers: **63% (277 of 440 lines)** (from `flutter test --coverage`; CI prints it in the job summary). Most of the uncovered lines are the sqflite and dio data sources, which need a device or the network; the unit tests use an in-memory database fake with the same rules and a mocked API.
 
 ## Done, skipped, known issues
 
