@@ -1,0 +1,87 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Flutter version
+        run: flutter --version
+
+      # Platform folders are generated once by the Flutter version used in CI,
+      # so the Gradle/Xcode setup always matches the SDK.
+      - name: Generate platform projects (first run only)
+        if: github.event_name != 'pull_request'
+        run: |
+          if [ ! -d android ]; then
+            flutter create --org com.ayushmanjha --project-name offline_contacts --platforms android,ios .
+            rm -f test/widget_test.dart
+            flutter pub add flutter_bloc equatable dio sqflite path connectivity_plus go_router get_it
+            flutter pub add --dev mocktail flutter_lints
+            # Release builds need the network permissions declared explicitly.
+            sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>\n    <application#' android/app/src/main/AndroidManifest.xml
+            sed -i -E 's/android:label="[^"]*"/android:label="Contacts"/' android/app/src/main/AndroidManifest.xml
+            dart format lib test
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A
+            git commit -m "Generate Android/iOS projects and add package dependencies"
+            git push
+          fi
+
+      - run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze --no-fatal-infos
+
+      - name: Test with coverage
+        run: flutter test --coverage
+
+      - name: Coverage of data + domain layers
+        run: |
+          awk -F: '
+            /^SF:/ { f = $2 }
+            /^LF:/ { if (f ~ /\/(data|domain)\//) lf += $2 }
+            /^LH:/ { if (f ~ /\/(data|domain)\//) lh += $2 }
+            END { printf "Data + domain line coverage: %.1f%% (%d/%d lines)\n", 100*lh/lf, lh, lf }
+          ' coverage/lcov.info | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Build release APK
+        if: github.event_name != 'pull_request'
+        run: flutter build apk --release
+
+      - uses: actions/upload-artifact@v4
+        if: github.event_name != 'pull_request'
+        with:
+          name: offline-contacts-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+
+      - name: Publish APK as a GitHub release
+        if: github.event_name != 'pull_request'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Offline Contacts (build ${{ github.run_number }})
+          body: Release APK built by CI from ${{ github.sha }}.
+          files: build/app/outputs/flutter-apk/app-release.apk
+          make_latest: true
